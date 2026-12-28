@@ -22,7 +22,7 @@ brain timelapse            watch your brain grow; --private hides project names
 brain demo                 try Brain with a made-up year of work
 brain meaning on|off       search by meaning with a small local model (needs Ollama)
 brain permissions ask|skip should Claude and agy ask before they act? (F4 in the window)
-brain accounts ask|copy    a chat of another Claude account: ask, or always go on in a copy
+brain accounts ask|copy    a chat of another Claude account: ask first, or just go on in a copy (normal)
 brain animation on|off
 brain doctor               check that everything works
 brain install | uninstall"""
@@ -94,6 +94,7 @@ def open_session(s, q, text, sessions, nick="", picked=True):
     action = "resume"
     if c.go:
         action = c.go
+        print("This chat belongs to another Claude account, so it goes on in a copy, on the account you use now.")
     elif c.problem:
         print(f"{C.plain(s['title'])}\n{C.plain(c.text)}")
         if not c.options:

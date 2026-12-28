@@ -2116,6 +2116,7 @@ class Promises(unittest.TestCase):
         ui.subprocess.Popen = lambda *a, **k: None
         try:
             for seed in range(first, first + rounds):
+                common.save_setting("copy_on_switch", bool(seed % 3))
                 app = kind(window=True)
                 app.paint = lambda lines, cursor, app=app: setattr(app, "lines", lines)
                 opened += bool(self.run_keys(seed, app, size))
@@ -3165,6 +3166,8 @@ class Accounts(unittest.TestCase):
         s = by(20)
         self.assertEqual((s["account"], s["last"]), ("other", "Route is ready."))
         self.assertEqual(launch.check(s, {}).problem, "account")
+        common.save_setting("copy_on_switch", False)
+        self.addCleanup(common.save_setting, "copy_on_switch", True)
         p = Pty("--window")
         p.until("B R A I N")
         p.send("lantern festival, add a map\r")
@@ -3192,14 +3195,26 @@ class Accounts(unittest.TestCase):
             c.execute("delete from picks")
 
     def test_always_in_a_copy(self):
-        """Asked after every switch, until the person says always; and it can be turned back."""
+        """One Enter is enough, and the screen says it is a copy. Who wants to be asked can be, until "always"."""
         f = claude(20, "Lantern festival", "tools", ["plan the lantern route"], 1, reply="Route is ready.")
         self.refuse(f)
         index.refresh()
         run = lambda *a: subprocess.run([ROOT / "bin/brain", "accounts", *a], capture_output=True, text=True).stdout
         copy = ["--resume", uid(20), "--fork-session", "add a map"]
         try:
-            self.assertIn("asks before", run())
+            self.assertIn("without asking", run())                # as it comes
+            p = Pty("--window")
+            p.until("B R A I N")
+            p.send("lantern festival, add a map")
+            p.until("in a copy on this account: “add a map”")
+            p.send("\r")
+            self.assertEqual(p.result()[1:5], copy)
+            p.exit_code()
+            p = Pty("lantern festival, add a map")
+            p.until("goes on in a copy, on the account you use now")
+            self.assertEqual(p.result()[1:5], copy)
+            p.exit_code()
+            self.assertIn("asks before", run("ask"))
             for _ in range(2):                                 # a copy once is not a copy always
                 p = Pty("--window")
                 p.until("B R A I N")
@@ -3223,7 +3238,7 @@ class Accounts(unittest.TestCase):
             self.assertEqual(p.result()[1:5], copy)
             p.exit_code()
             running = {"claude:" + uid(20): os.getpid()}
-            self.assertEqual(launch.check(by(20), running).go, "")       # open elsewhere too: still asked
+            self.assertEqual(launch.check(by(20), running).go, "fork")   # a copy is safe while the original is open
             self.assertIn("asks before", run("ask"))
             self.assertEqual(launch.check(by(20), {}).go, "")
             p = Pty("lantern festival, add a map")             # the same question on the command line
@@ -3233,7 +3248,7 @@ class Accounts(unittest.TestCase):
             p.exit_code()
             self.assertTrue(common.settings()["copy_on_switch"])
         finally:
-            common.save_setting("copy_on_switch", False)
+            common.save_setting("copy_on_switch", True)
             f.unlink()
             index.refresh()
             with sqlite3.connect(common.STATE_DB) as c:

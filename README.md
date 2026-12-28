@@ -18,7 +18,7 @@ Try it without touching anything of yours: `brain demo`
 - **Where was I?** Go through sessions with ↑ ↓ to see what you last asked, how it ended and which files changed.
 - **Red means it needs you.** A Claude Code session waiting for your answer pulses red.
 - **Hands work over.** Ctrl+T continues a session in another tool, with a summary carried along. From then on its old name leads to the newest chat; the old one stays in the list.
-- **Switched accounts?** Claude Code chats belong to the account that started them. When one is refused, Brain offers to continue in a copy on the account you use now, message included. It asks after every switch; choose **a** (always) to stop being asked, and `brain accounts ask` to be asked again.
+- **Switched accounts?** Claude Code ties a chat to the account that started it and refuses it on another. Brain carries it on in a copy, on the account you use now, message included: just press Enter. The copy sends the chat's earlier messages with that account. The window says so before you press Enter, and `brain accounts ask` makes it ask first.
 - **Watch it grow.** F3, or `brain timelapse`, replays your history. Add `--private` to hide project names.
 
 ## When Brain asks

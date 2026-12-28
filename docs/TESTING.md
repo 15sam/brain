@@ -44,7 +44,7 @@ Write down for each line: works, or what happened instead.
 | # | Do this | Should happen |
 |---|---|---|
 | 21 | Hand a chat to another tool with Ctrl+T, Enter | The other tool opens and knows what the chat was about |
-| 22 | Sign in to a second Claude account, open an old chat | Brain offers to continue in a copy, and the copy knows the conversation. **a** stops the question, `brain accounts ask` brings it back |
+| 22 | Sign in to a second Claude account, open an old chat | The line above the list says "in a copy", Enter opens it, and the copy knows the conversation. After `brain accounts ask` it asks first |
 | 23 | Leave Claude Code waiting for an answer, open Brain | That project is red |
 
 ## Afterwards

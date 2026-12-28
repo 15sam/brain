@@ -57,7 +57,7 @@ def check(s, running=None):
                      [("c", "fork", "continue in a copy, on this account"),
                       ("a", "always", "always do that, and don't ask again"),
                       ("o", "resume", "open the original (after you switch back with /login)")],
-                     "fork" if C.settings()["copy_on_switch"] and not twice else "")
+                     "fork" if C.settings()["copy_on_switch"] else "")
     if s["tool"] == "codex" and "/archived_sessions/" in C.slashed(s["ref"]):
         return Check("archived", "Codex has moved this chat to its archive, so it may refuse to go on with it.", [
             ("o", "resume", "try it anyway"), ("n", "fresh", "new chat that reads the old one first")])

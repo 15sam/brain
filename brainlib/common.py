@@ -34,9 +34,9 @@ DEFAULTS = {
     # Open Claude and agy without permission prompts. Off unless the person turns it on
     # (F4 in the window, or `brain permissions skip`).
     "skip_permissions": False,
-    # A chat of another Claude account: go on in a copy without asking. Off unless the person chooses
-    # "always" when asked, or `brain accounts copy`: the copy sends the earlier messages with the new account.
-    "copy_on_switch": False,
+    # A chat of another Claude account goes on in a copy, which sends its earlier messages with the account
+    # signed in to now. The window says so before Enter. `brain accounts ask`: ask first.
+    "copy_on_switch": True,
     # Extra arguments for each tool.
     "claude_args": [],
     "agy_args": [],

@@ -464,7 +464,7 @@ class App:
 
     def copies(self, s):
         """Will this chat of another account go on in a copy without asking? The screen says so beforehand."""
-        return bool(self.copy_on and s and s.get("account") == "other" and s["key"] not in self.live)
+        return bool(self.copy_on and s and s.get("account") == "other")
 
     def saved_copy(self):
         return C.settings()["copy_on_switch"]
@@ -604,6 +604,7 @@ class App:
         go = self.checked.go if self.copies(s) and not (self.cramped and (self.mode == "choose" or promised is not None)) else ""
         if self.checked.problem and not go:
             self.pending, self.mode = s, "warn"
+            self.tell("")                  # an older note would take the room of what will be said
             return
         self.start(s, go or "resume")
 
@@ -1050,7 +1051,8 @@ class App:
             put(f"  {TEXT}{fit(self.pending['title'], inner - 4)}{RESET}")
             if roomy:
                 put()
-            for part in wrap(self.checked.text, inner - 4, 4 if roomy else 2):
+            tiny = h < 14 and len(self.checked.options) > 2 and self.checked.problem != "say"     # room for what will be said
+            for part in wrap(self.checked.text, inner - 4, 4 if roomy else 1 if tiny else 2):
                 put(f"  {GOLD}{part}{RESET}")
             if roomy:
                 put()
@@ -1088,7 +1090,7 @@ class App:
                 m = self.message(target)
                 text = f"will say: “{C.one_line(m, 400)}”" if m else "opens without sending a message"
                 if self.copies(target) and self.mode != "choose":        # there each row has its own mark
-                    text = f"in a copy: “{C.one_line(m, 400)}”" if m else \
+                    text = f"in a copy{' on this account' if inner >= 74 else ''}: “{C.one_line(m, 400)}”" if m else \
                         "continues in a copy, on the account you are signed in to now"
                 more = "  Tab to change" if len(self.messages()) > 1 else ""
                 put(f"  {DIM}{fit(text, inner - 4 - len(more))}{FAINT}{more}{RESET}")
