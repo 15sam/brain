@@ -1253,7 +1253,7 @@ def error_screen(plan, code):
     print(shade(f"\n{RED}{C.plain(plan.label)} stopped right away (exit code {code}).{RESET}"))
     print(shade(f"{DIM}Folder: {launch.tilde(plan.cwd)}\nAny message above is from the tool itself. Press Enter to close.{RESET}"))
     try:
-        input()
+        C.system.answer()
     except (EOFError, KeyboardInterrupt):
         pass
 

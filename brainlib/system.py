@@ -37,6 +37,17 @@ def remove(path):
             time.sleep(0.05)
 
 
+def answer(prompt=""):
+    """input(), but Ctrl+C counts at any moment. Pressed just before input() starts to listen, Python would
+    notice it only at the next key."""
+    if not WINDOWS and sys.stdin.isatty():
+        print(prompt, end="", flush=True)
+        prompt = ""
+        while not select.select([sys.stdin], [], [], 0.3)[0]:       # ready when a whole line was typed
+            pass
+    return input(prompt)
+
+
 def usual_signals():
     """Python ignores these; the tool being started must not inherit that."""
     for name in ("SIGPIPE", "SIGXFSZ"):

@@ -264,7 +264,7 @@ def uninstall(yes=False):
     print("This removes the Ctrl+Alt+B shortcut, the brain command, and Brain's index, settings,")
     print("nicknames and learned picks. Your Claude, agy and Codex sessions are not touched.")
     try:
-        sure = yes or input("Remove? [y/N] ").strip().lower() in ("y", "yes")
+        sure = yes or C.system.answer("Remove? [y/N] ").strip().lower() in ("y", "yes")
     except EOFError:
         print()
         sure = False

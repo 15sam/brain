@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
-from brainlib import demo, ui  # noqa: E402
+from brainlib import demo, launch, ui  # noqa: E402
 
 FPS, COLS, ROWS = 30, 76, 42
 CELL_W, CELL_H = 14, 27
@@ -123,6 +123,17 @@ class Film(Camera, demo.Demo):
         except OSError as e:
             print(f"without the search by meaning scene: {e}", file=sys.stderr)
 
+    def check(self, s):
+        """The program's own question about a chat of another account; the demo has none otherwise."""
+        if s["account"] != "other":
+            return super().check(s)
+        real = launch.C.tool_bin, launch.os.path.isdir
+        launch.C.tool_bin, launch.os.path.isdir = (lambda *_: "claude"), (lambda *_: True)     # its folder is made up
+        try:
+            return launch.check(s, {})
+        finally:
+            launch.C.tool_bin, launch.os.path.isdir = real
+
 
 class Mine(Camera, ui.App):
     demo = True                     # no refresh, no model: only look at what is indexed
@@ -171,8 +182,34 @@ def find(f, number):
     assert f.plan and top(f) == "Password reset emails"
 
 
-def ending(f, number):
-    f.scene(number, "Brain", "free and open source", f.clear)
+def accounts(f, number):
+    chat = next(s for s in f.sessions if s["title"] == "Password reset emails")
+    chat["tool"], chat["account"] = "claude", "other"
+    f.scene(number, "Switched Claude accounts?", "your conversations carry on, nothing to copy and paste", f.clear)
+    f.shoot(0.3)
+    f.type("password reset emails, now do the template")
+    f.shoot(0.9)
+    f.press("enter", "Enter", 3.6)
+    assert f.mode == "warn" and f.checked.problem == "account"
+    f.cap, f.cap_left = "C", 1.4
+    f.key("text", "c")
+    f.shoot(2.4)
+    assert f.plan and "in a copy" in f.plan.label, f.plan
+    chat["account"] = ""
+
+
+def light(f, number):
+    f.scene(number, "No GPU needed", "it runs on your own laptop, with no API key and no sign-up", f.clear)
+    f.shoot(0.4)
+    f.type("slow product search")
+    f.shoot(0.4)
+    f.look(1.3, 0.5, 0.3)
+    f.shoot(2.4)
+    assert top(f) == "Slow product search"
+
+
+def ending(f, number, small="free and open source"):
+    f.scene(number, "Brain", small, f.clear)
     f.look(1.3, 0.5, 0.29)
     f.shoot(3.0)
     f.fading = -0.05
@@ -189,7 +226,7 @@ def short(f):
 
 
 def story(f):
-    f.part = (0, 8 if f.thinker else 7)
+    f.part = (0, 10 if f.thinker else 9)
     f.draw()
     f.title = ("Every AI coding session you have", "becomes one living brain")
     grow(f, 8.5)
@@ -230,7 +267,8 @@ def story(f):
     f.press("tool", "Ctrl + T", 0.4)              # the first press offers a copy
     f.press("tool", "Ctrl + T", 1.7)
     f.press("tool", "Ctrl + T", 1.5)
-    f.scene(n + 3, "Your projects are connected", "walk through them and see why", f.clear)
+    accounts(f, n + 3)
+    f.scene(n + 4, "Your projects are connected", "walk through them and see why", f.clear)
     f.press("right", "→", 0.3)
     f.brain.pick = "web-shop"
     f.shoot(1.5)
@@ -238,7 +276,8 @@ def story(f):
     f.press("up", "↑", 1.4)
     f.look(1.0)
     f.press("left", "←", 1.4)
-    ending(f, n + 4)
+    light(f, n + 5)
+    ending(f, n + 6, "all your sessions in one place, free and open source")
 
 
 _cache = {}

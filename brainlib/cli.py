@@ -62,7 +62,7 @@ def chosen(said, most):
 def ask(prompt):
     """The answer: "" for a plain Enter, None when the person got out (Ctrl+C, Ctrl+D, Esc)."""
     try:
-        said = input(prompt).strip().lower()
+        said = C.system.answer(prompt).strip().lower()
     except (EOFError, KeyboardInterrupt):
         print()
         return None
@@ -273,7 +273,7 @@ def main(argv=None):
     print(f"brain: {C.plain(said)}", file=sys.stderr)
     if window:                                      # the window would close before this could be read
         try:
-            input("Press Enter to close.")
+            C.system.answer("Press Enter to close.")
         except (EOFError, KeyboardInterrupt):
             pass
     return 1

@@ -1320,6 +1320,30 @@ class Commands(unittest.TestCase):
             g.unlink()
             index.refresh()
 
+    def test_ctrl_c_just_before_a_question_listens(self):
+        code = ("import builtins, os, signal, sys; sys.path.insert(0, %r); from brainlib import cli, system\n"
+                "real = system.select.select\n"
+                "def late(*a):\n"
+                "    signal.raise_signal(signal.SIGINT)\n"
+                "    return real(*a)\n"
+                "system.select.select = late\n"
+                "print('GOT', cli.ask('Q? '), flush=True)" % str(ROOT))
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execv(sys.executable, [sys.executable, "-c", code])
+        seen, end = b"", time.time() + 10
+        try:
+            while b"GOT" not in seen and time.time() < end:
+                if select.select([fd], [], [], 0.2)[0]:
+                    seen += os.read(fd, 4096)
+        except OSError:
+            pass
+        finally:
+            os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
+            os.close(fd)
+        self.assertIn(b"GOT None", seen)
+
     def test_ids_must_be_unambiguous(self):
         e = engine(show_all=True)
         from brainlib import cli

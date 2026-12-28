@@ -104,5 +104,9 @@ On macOS and Windows, Brain can't tell whether a Codex or agy session is already
 - `python3 tests/requests.py -v` measures accuracy on your own sessions, from a private list you write.
 - `python3 tools/make_video.py demo.mp4` films the demo.
 
+## Contributing
+Bug reports, ideas and pull requests are welcome: open an [issue](https://github.com/15sam/brain/issues). Please leave private project names out of
+screenshots and output. For a change, run `tests/run.sh` first and add a test for what you fixed.
+
 ## Licence
 MIT, see [LICENSE](LICENSE).
