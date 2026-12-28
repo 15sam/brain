@@ -22,6 +22,7 @@ brain timelapse            watch your brain grow; --private hides project names
 brain demo                 try Brain with a made-up year of work
 brain meaning on|off       search by meaning with a small local model (needs Ollama)
 brain permissions ask|skip should Claude and agy ask before they act? (F4 in the window)
+brain accounts ask|copy    a chat of another Claude account: ask, or always go on in a copy
 brain animation on|off
 brain doctor               check that everything works
 brain install | uninstall"""
@@ -91,7 +92,9 @@ def open_session(s, q, text, sessions, nick="", picked=True):
         return start_new("", text, sessions)
     c = launch.check(s)
     action = "resume"
-    if c.problem:
+    if c.go:
+        action = c.go
+    elif c.problem:
         print(f"{C.plain(s['title'])}\n{C.plain(c.text)}")
         if not c.options:
             return 1
@@ -101,6 +104,14 @@ def open_session(s, q, text, sessions, nick="", picked=True):
         action = next((a for k, a, _ in c.options if k == said), "")
         if not action:
             return 1
+        if action == "always":
+            try:
+                C.save_setting("copy_on_switch", True)
+            except (OSError, ValueError) as e:
+                print(f"Could not save that, so nothing was opened: {C.plain(e)}")
+                return 1
+            print("From now on it goes on in a copy without asking. To be asked again: brain accounts ask")
+            action = "fork"
     plan = launch.act(s, action, message)
     if picked and action == "resume":                                      # only what the person chose teaches Brain something
         index.learn(search.learnable(q), s["key"])
@@ -224,7 +235,7 @@ def doctor():
 
 
 USAGE = {
-    "permissions": "brain permissions ask|skip", "animation": "brain animation on|off", "meaning": "brain meaning on|off",
+    "permissions": "brain permissions ask|skip", "accounts": "brain accounts ask|copy", "animation": "brain animation on|off", "meaning": "brain meaning on|off",
     "timelapse": "brain timelapse [--private]", "uninstall": "brain uninstall [--yes]", "index": "brain index",
     "recent": "brain recent", "status": "brain status", "names": "brain names", "doctor": "brain doctor",
     "install": "brain install", "help": "brain help", "version": "brain version",
@@ -389,6 +400,12 @@ def run(argv):
             C.save_setting("skip_permissions", rest == ["skip"])
         skip = C.settings()["skip_permissions"]
         print("Claude and agy are opened " + ("WITHOUT permission prompts." if skip else "with normal permission prompts."))
+        return 0
+    if cmd == "accounts" and rest in ([], ["ask"], ["copy"]):
+        if rest:
+            C.save_setting("copy_on_switch", rest == ["copy"])
+        print("A chat of another Claude account " + ("goes on in a copy, without asking." if C.settings()["copy_on_switch"]
+                                                     else "asks before it goes on in a copy."))
         return 0
     if cmd == "animation" and rest in (["on"], ["off"]):
         C.save_setting("animation", rest == ["on"])

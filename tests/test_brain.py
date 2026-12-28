@@ -2011,7 +2011,7 @@ def app_key(app, sid):
 class Promises(unittest.TestCase):
     """Whatever keys are pressed: what the screen says is what happens."""
     KEYS = ([("key", k) for k in ("up", "down", "left", "right", "enter", "enter", "esc", "tab", "tool", "tool", "nick", "back",
-                                  "clear", "f2", "f3", "f4")] + [("text", c) for c in "0123" ])
+                                  "clear", "f2", "f3", "f4")] + [("text", c) for c in "0123a"])
     TYPED = ("web shop login", "web shop login, add tests", "web shop login, billing", "payments: fix refunds", "review bot",
              "alpha booking, blue button", "new codex in barn fix the gate", "new claude quantum chess", "pottery kiln, delete old rows",
              "robot arm pick, go on", "lantern", "kitty in agy, make it green", "zzzz", "paper kites, continue")
@@ -3191,6 +3191,54 @@ class Accounts(unittest.TestCase):
         with sqlite3.connect(common.STATE_DB) as c:
             c.execute("delete from picks")
 
+    def test_always_in_a_copy(self):
+        """Asked after every switch, until the person says always; and it can be turned back."""
+        f = claude(20, "Lantern festival", "tools", ["plan the lantern route"], 1, reply="Route is ready.")
+        self.refuse(f)
+        index.refresh()
+        run = lambda *a: subprocess.run([ROOT / "bin/brain", "accounts", *a], capture_output=True, text=True).stdout
+        copy = ["--resume", uid(20), "--fork-session", "add a map"]
+        try:
+            self.assertIn("asks before", run())
+            for _ in range(2):                                 # a copy once is not a copy always
+                p = Pty("--window")
+                p.until("B R A I N")
+                p.send("lantern festival, add a map\r")
+                p.until("don't ask again")
+                p.send("c")
+                self.assertEqual(p.result()[1:5], copy)
+                p.exit_code()
+                self.assertFalse(common.settings()["copy_on_switch"])
+            p = Pty("--window")
+            p.until("B R A I N")
+            p.send("lantern festival, add a map\r")
+            p.until("don't ask again")
+            p.send("a")
+            self.assertEqual(p.result()[1:5], copy)
+            p.exit_code()
+            self.assertIn("without asking", run())
+            p = Pty("--window")
+            p.until("B R A I N")
+            p.send("lantern festival, add a map\r")           # no question now
+            self.assertEqual(p.result()[1:5], copy)
+            p.exit_code()
+            running = {"claude:" + uid(20): os.getpid()}
+            self.assertEqual(launch.check(by(20), running).go, "")       # open elsewhere too: still asked
+            self.assertIn("asks before", run("ask"))
+            self.assertEqual(launch.check(by(20), {}).go, "")
+            p = Pty("lantern festival, add a map")             # the same question on the command line
+            p.until("Choice")
+            p.send("a\r")
+            self.assertEqual(p.result()[1:5], copy)
+            p.exit_code()
+            self.assertTrue(common.settings()["copy_on_switch"])
+        finally:
+            common.save_setting("copy_on_switch", False)
+            f.unlink()
+            index.refresh()
+            with sqlite3.connect(common.STATE_DB) as c:
+                c.execute("delete from picks")
+
     def test_escape_lets_go_step_by_step(self):
         p = Pty("--window")
         p.until("B R A I N")
@@ -3228,6 +3276,39 @@ class Accounts(unittest.TestCase):
         for x in (f, old, gone, new):
             x.unlink()
         index.refresh()
+
+    def test_the_chat_says_whose_it_is(self):
+        """Asked after every switch, back and forth between three accounts, though Claude never refused yet."""
+        def sign_in(name):
+            common.CLAUDE_JSON.write_text(json.dumps({"oauthAccount": {"accountUuid": name, "organizationUuid": "o"}}))
+            index.refresh()
+
+        def owned(f, name):
+            with open(f, "a") as h:
+                h.write(json.dumps({"type": "session-owner", "accountUuid": name, "organizationUuid": "o", "via": "x"},
+                                   separators=(",", ":")) + "\n")
+        files = {n: claude(n, f"Lamp number {n}", "tools", ["build a lamp"], 3) for n in (60, 61, 62, 63)}
+        try:
+            for n, name in ((60, "ann"), (61, "bob"), (62, "cat")):
+                owned(files[n], name)
+            for name in ("ann", "bob", "cat", "bob", "ann"):
+                sign_in(name)
+                for n, mine in ((60, "ann"), (61, "bob"), (62, "cat")):
+                    self.assertEqual(launch.check(by(n), {}).problem, "" if mine == name else "account", (name, n))
+                self.assertEqual(by(63)["account"], "")              # an older chat, which does not say
+            owned(files[60], "bob")                                  # the last one counts
+            index.refresh()
+            self.assertEqual((by(60)["account"], by(61)["account"]), ("other", "other"))
+            owned(files[60], None)                                   # damaged: what was known stays
+            index.refresh()
+            self.assertEqual(by(60)["account"], "other")
+            for name in (b'"ann"', b'"bob"'):
+                self.assertNotIn(name, common.INDEX_DB.read_bytes())
+        finally:
+            common.CLAUDE_JSON.unlink(missing_ok=True)
+            for f in files.values():
+                f.unlink()
+            index.refresh()
 
     def test_switch_is_known_before_claude_refuses(self):
         def sign_in(name):

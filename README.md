@@ -18,7 +18,7 @@ Try it without touching anything of yours: `brain demo`
 - **Where was I?** Go through sessions with ↑ ↓ to see what you last asked, how it ended and which files changed.
 - **Red means it needs you.** A Claude Code session waiting for your answer pulses red.
 - **Hands work over.** Ctrl+T continues a session in another tool, with a summary carried along. From then on its old name leads to the newest chat; the old one stays in the list.
-- **Switched accounts?** Claude Code chats belong to the account that started them. When one is refused, Brain offers to continue in a copy on the account you use now, message included.
+- **Switched accounts?** Claude Code chats belong to the account that started them. When one is refused, Brain offers to continue in a copy on the account you use now, message included. It asks after every switch; choose **a** (always) to stop being asked, and `brain accounts ask` to be asked again.
 - **Watch it grow.** F3, or `brain timelapse`, replays your history. Add `--private` to hide project names.
 
 ## When Brain asks
@@ -86,7 +86,7 @@ On macOS and Windows, Brain can't tell whether a Codex or agy session is already
 
 ## Your data
 - Brain **only reads** your tools' session files. It never changes, moves or deletes them.
-- To notice when you switch Claude accounts, it keeps a fingerprint (not the name or email) of the account a chat ran on.
+- To notice when you switch Claude accounts, it keeps a fingerprint (not the name or email) of the account each chat belongs to.
 - Its index stays on your computer, in `~/.local/share/brain`. Passwords, keys and tokens in the usual formats (`password=...`, `ghp_...`) are blanked out of messages, titles and file names before they are stored. A password in an ordinary sentence, or in a folder name, is not recognised.
 - Brain itself makes no internet connections. Search by meaning talks only to Ollama on the same computer.
 - Handing a session to another tool gives that tool a summary of it, and the place of the full transcript in case it needs more. The tool's own privacy rules then apply. The transcript itself is not filtered.

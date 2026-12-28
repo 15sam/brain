@@ -273,6 +273,8 @@ class App:
         self.focused, self.dirty = True, True
         self.anim_on = C.settings()["animation"]
         self.skip = self.saved_skip()  # open tools without permission prompts?
+        self.cramped = False
+        self.copy_on = self.saved_copy()     # go on in a copy after switching accounts, without asking?
         self.sure_until = self.f4_at = self.f4_did = 0     # while "F4 again?" is asked; when F4 came last, and last did something
         self.bypass = not self.demo and launch.own_bypass()
         self.brain = None
@@ -460,6 +462,13 @@ class App:
         """What Ctrl+T chose for this session: "", "copy" or a tool."""
         return self.via if self.via and s and self.via_key == s["key"] and self.via in self.ways(s) else ""
 
+    def copies(self, s):
+        """Will this chat of another account go on in a copy without asking? The screen says so beforehand."""
+        return bool(self.copy_on and s and s.get("account") == "other" and s["key"] not in self.live)
+
+    def saved_copy(self):
+        return C.settings()["copy_on_switch"]
+
     # -- the permission switch at the bottom
     def saved_skip(self):
         return C.settings()["skip_permissions"]
@@ -579,21 +588,24 @@ class App:
         if self.wants_answer(s, promised):
             self.pending, self.mode = s, "warn"
             self.tell("")                  # its numbers meant something else
+            how = self.via or ("copy" if self.copies(s) else "")
             self.checked = launch.Check("say", f"Say “{C.one_line(self.message(s), 300)}” to it?", [
                 ("1", "say:yes", {"": "yes, open it and say that", "copy": "yes, in a copy"}.get(
-                    self.via, f"yes, hand it over to {self.via}")),
+                    how, f"yes, hand it over to {self.via}")),
                 ("2", "say:no", {"": "no, just open it", "copy": "no, just open a copy"}.get(
-                    self.via, f"no, just hand it over to {self.via}")),
+                    how, f"no, just hand it over to {self.via}")),
                 ("3", "say:new", f"start a new {launch.NAMES[self.new_tool()]} chat with “{C.one_line(self.text, 60)}” instead")])
             return
         self.checked = self.check(s)
         blocked = self.checked.problem in ("moved", "note", "app", "no-tool")
         if self.via and not (self.via == "copy" and blocked):
             return self.start(s, "fork" if self.via == "copy" else "to:" + self.via)
-        if self.checked.problem:
+        # Only what the screen said: a row picked by its number is described by its mark alone.
+        go = self.checked.go if self.copies(s) and not (self.cramped and (self.mode == "choose" or promised is not None)) else ""
+        if self.checked.problem and not go:
             self.pending, self.mode = s, "warn"
             return
-        self.start(s, "resume")
+        self.start(s, go or "resume")
 
     def start(self, s, action):
         if action.startswith("say:"):
@@ -603,6 +615,10 @@ class App:
             self.decided = self.said_to(s)[0] if action == "say:yes" else ""
             self.decided_key = s["key"]
             return self.choose(s)
+        if action == "always":
+            if not self.save("copy_on_switch", True):
+                return                                  # the question stays, and says why
+            self.copy_on, action = True, "fork"
         launch.SHOWN_SKIP = self.skip
         try:
             plan = self.plan_for(s, action, self.message(s))
@@ -919,13 +935,16 @@ class App:
         nick = self.nick_of.get(s["key"])
         names = s.get("names") or [s["title"]]
         title = (f"[{nick}] " if nick else "") + s["title"] + (f"  ← {names[-1]}" if names[-1] not in ("", s["title"]) else "")
-        if s.get("account") == "other":
-            title += "  (other account)"
-        room = w - 17 - width(right)
+        room, mark = w - 17 - width(right), ""
+        if s.get("account") == "other":                     # kept in sight: only the title is cut
+            mark = "  (in a copy)" if self.copies(s) else "  (other account)"
+            self.cramped = room < 30                         # then the title needs the room more
+            mark = "" if self.cramped else mark
+            title = title if width(title) + len(mark) <= room else fit(title, max(1, room - len(mark)))
         col = GOLD if on else TEXT
         tcol = {"claude": LILAC, "agy": CYAN, "codex": GREEN}.get(tag, FAINT)
         return (f"{GOLD if on else FAINT}{'▸' if on else ' '} {i + 1} {tcol}{fit(tag, 8)}{dot_col}{dot} "
-                f"{col}{fit(title, room)} {DIM}{right}{RESET}")
+                f"{col}{fit(title + mark, room)} {DIM}{right}{RESET}")
 
     def state_line(self, s):
         v = self.live.get(s["key"])
@@ -948,7 +967,8 @@ class App:
         out += row("it ended", re.sub(r"\*\*|`+|(?:^|(?<= ))#+ ", "", s["last"]) or "(no reply yet)", 2)
         state, col = self.state_line(s)
         if s.get("account") and not state:
-            state, col = "belongs to another Claude account; opening it offers a copy", GOLD
+            state, col = "belongs to another Claude account; opening it " + (
+                "goes on in a copy" if self.copies(s) else "offers a copy"), GOLD
         if state:
             out += row("now", state, 1, col)
         files = list(dict.fromkeys(f for f in s["files"].split("\n") if f))
@@ -1067,6 +1087,9 @@ class App:
             elif self.result and items and self.mode != "nick":
                 m = self.message(target)
                 text = f"will say: “{C.one_line(m, 400)}”" if m else "opens without sending a message"
+                if self.copies(target) and self.mode != "choose":        # there each row has its own mark
+                    text = f"in a copy: “{C.one_line(m, 400)}”" if m else \
+                        "continues in a copy, on the account you are signed in to now"
                 more = "  Tab to change" if len(self.messages()) > 1 else ""
                 put(f"  {DIM}{fit(text, inner - 4 - len(more))}{FAINT}{more}{RESET}")
             elif self.mode == "explore":
@@ -1209,6 +1232,8 @@ class App:
                 if not self.demo and not self.plan and self.skip != self.saved_skip():
                     self.skip, self.dirty = self.saved_skip(), True      # switched in another window
                     self.sure_until = 0                                  # so there is nothing left to ask
+                if not self.plan and self.copy_on != self.saved_copy():
+                    self.copy_on, self.dirty = self.saved_copy(), True
             if self.thinker and self.thinker.got is not self.heard:
                 self.heard = self.thinker.got
                 if self.mode in ("type", "choose") and self.sel < 0 and not self.plan and self.heard[0] == self.meant():

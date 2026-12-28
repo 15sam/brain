@@ -95,6 +95,9 @@ class Demo(ui.App):
     def saved_skip(self):
         return False
 
+    def saved_copy(self):
+        return False
+
     def save(self, key, value):
         return True                     # nothing is saved in the demo
 

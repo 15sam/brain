@@ -32,6 +32,7 @@ class Check:
     problem: str = ""
     text: str = ""
     options: list = field(default_factory=list)      # (key, action, label)
+    go: str = ""                                     # the action the person chose to always take here
 
 
 def check(s, running=None):
@@ -54,7 +55,9 @@ def check(s, running=None):
         return Check("account", "This belongs to another Claude account. A copy sends its earlier messages with the account you are "
                      "signed in to now, and goes on there." + twice,
                      [("c", "fork", "continue in a copy, on this account"),
-                      ("o", "resume", "open the original (after you switch back with /login)")])
+                      ("a", "always", "always do that, and don't ask again"),
+                      ("o", "resume", "open the original (after you switch back with /login)")],
+                     "fork" if C.settings()["copy_on_switch"] and not twice else "")
     if s["tool"] == "codex" and "/archived_sessions/" in C.slashed(s["ref"]):
         return Check("archived", "Codex has moved this chat to its archive, so it may refuse to go on with it.", [
             ("o", "resume", "try it anyway"), ("n", "fresh", "new chat that reads the old one first")])

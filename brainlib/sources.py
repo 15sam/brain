@@ -22,7 +22,7 @@ from . import common as C
 MAX_PROMPT = 700
 LOOK = 8000                      # how much of one message is looked at before it is shortened
 KEEP_FIRST, KEEP_LAST = 60, 340
-PARSER_VERSION = 17
+PARSER_VERSION = 18
 TURNS, REPLY = 40, 1200           # recent questions kept together with how each was answered
 
 
@@ -78,7 +78,7 @@ def new_claude_state():
     return {"v": PARSER_VERSION, "offset": 0, "head": "", "tail": "", "custom": "", "ai": "", "cwds": [],
             "created": 0, "updated": 0, "n": 0, "first": "", "early": [], "late": [],
             "last": "", "files": [], "entry": "", "turns": [],
-            "refused": False, "parent": "", "replied": 0, "continues": "", "queued": []}
+            "refused": False, "owner": "", "parent": "", "replied": 0, "continues": "", "queued": []}
 
 
 def scan_claude(job):
@@ -88,7 +88,8 @@ def scan_claude(job):
 def _claude_wants(line):
     return b'"type":"tool_result"' not in line and (
         b'"type":"user"' in line or b'"type":"assistant"' in line
-        or b'"queued_command"' in line or b'-title"' in line or b'"type":"summary"' in line)
+        or b'"queued_command"' in line or b'-title"' in line or b'"type":"summary"' in line
+        or b'"session-owner"' in line)
 
 
 def _before(fh, offset):
@@ -132,6 +133,8 @@ def _claude_record(rec, s):
         s["ai"] = C.redact(C.whole(rec.get("aiTitle"))[:LOOK]) or s["ai"]
     elif kind == "summary":
         s["ai"] = s["ai"] or C.redact(C.whole(rec.get("summary"))[:LOOK])
+    elif kind == "session-owner":                   # newer versions of Claude Code say whose chat it is
+        s["owner"] = _account(rec) or s["owner"]
     if kind == "attachment" and not rec.get("isSidechain") and not rec.get("isMeta"):
         # typed while Claude was still busy; other senders and automatic notices are marked as such
         a = rec.get("attachment") or {}
@@ -289,14 +292,18 @@ def claude_files():
     return {sid: p for sid, (m, p) in best.items()}
 
 
+def _account(o):
+    """A fingerprint of an account. The account itself is not kept."""
+    who, org = C.whole(o.get("accountUuid")), C.whole(o.get("organizationUuid"))
+    return hashlib.sha256(f"{who}/{org}".encode()).hexdigest()[:16] if who else ""
+
+
 def claude_account():
-    """A fingerprint of the Claude account signed in now, or "". The account itself is not kept."""
+    """The fingerprint of the Claude account signed in now, or ""."""
     try:
-        o = json.loads(C.CLAUDE_JSON.read_text(encoding="utf-8")).get("oauthAccount") or {}
-        who = f"{o['accountUuid']}/{o.get('organizationUuid') or ''}"
+        return _account(json.loads(C.CLAUDE_JSON.read_text(encoding="utf-8")).get("oauthAccount") or {})
     except (*BAD_RECORD, OSError):
         return ""
-    return hashlib.sha256(who.encode()).hexdigest()[:16]
 
 
 def claude_session(path, mtime, s):
@@ -323,7 +330,7 @@ def claude_session(path, mtime, s):
             "last": s["last"], "files": "\n".join(s["files"]), "ref": str(path),
             "ask": (s["late"] or s["early"] or [""])[-1], "turns": s["turns"],
             "account": "other" if s["refused"] else "", "parent": s["parent"],
-            "replied": s["replied"], "continues": s["continues"]}
+            "replied": s["replied"], "continues": s["continues"], "owner": s["owner"]}
 
 
 # ---------------------------------------------------------------- OpenAI Codex

@@ -130,7 +130,9 @@ class Film(Camera, demo.Demo):
         real = launch.C.tool_bin, launch.os.path.isdir
         launch.C.tool_bin, launch.os.path.isdir = (lambda *_: "claude"), (lambda *_: True)     # its folder is made up
         try:
-            return launch.check(s, {})
+            c = launch.check(s, {})
+            c.go = ""                    # whatever this person chose for their own chats
+            return c
         finally:
             launch.C.tool_bin, launch.os.path.isdir = real
 

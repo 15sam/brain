@@ -151,7 +151,8 @@ def refresh(wait=True):
 def _owners(found, now):
     """Notice which Claude account each chat answers on, so a switch is known before Claude refuses.
 
-    A chat that answered since the last look belongs to the account signed in at both looks.
+    The chat itself says so in newer versions of Claude Code. Else, one that answered since the last look
+    belongs to the account signed in at both looks.
     """
     who, owner = S.claude_account(), {}
 
@@ -172,7 +173,7 @@ def _owners(found, now):
     except (sqlite3.Error, ValueError, KeyError):
         owner.clear()                               # a nicety: never a reason to have no index
     for s in found:
-        mine = owner.get(s["key"])
+        mine = s.pop("owner", "") or owner.get(s["key"])
         if mine and who and s["tool"] == "claude" and s["kind"] == "live":
             s["account"] = "" if mine == who else "other"
 
