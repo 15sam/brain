@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brain4sess"
+version = "0.9.0"
+description = "Your AI coding sessions as one living brain: find, resume and reuse Claude Code, Codex and Antigravity work"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "15sam" }]
+keywords = ["claude-code", "codex", "antigravity", "ai-agents", "terminal", "sessions"]
+
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development",
+    "Topic :: Terminals",
+]
+
+[project.urls]
+Homepage = "https://github.com/15sam/brain"
+Issues = "https://github.com/15sam/brain/issues"
+
+[project.scripts]
+brain = "brainlib.cli:main"
+
+[tool.setuptools]
+packages = ["brainlib"]

@@ -1,0 +1,57 @@
+# Runs only when started by hand: Actions > Test > Run workflow.
+name: Test
+on:
+  workflow_dispatch:
+    inputs:
+      where:
+        description: Which systems
+        type: choice
+        default: all
+        options: [all, linux, mac, windows, wsl]
+permissions:
+  contents: read
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.where == 'all' && '["ubuntu-latest","macos-latest"]' || inputs.where == 'mac' && '["macos-latest"]' || inputs.where == 'linux' && '["ubuntu-latest"]' || '[]') }}
+    if: contains(fromJSON('["all","linux","mac"]'), inputs.where)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 tests/new_computer.py
+      - run: pipx install . && python3 tests/new_computer.py --installed
+        if: always()
+      - run: tests/run.sh
+        if: always()
+  windows:
+    if: contains(fromJSON('["all","windows"]'), inputs.where)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pywinpty
+      - run: python tests/new_computer.py
+      - run: pipx install .
+        if: always()
+      - run: python tests/new_computer.py --installed
+        if: always()
+  wsl:
+    if: contains(fromJSON('["all","wsl"]'), inputs.where)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf input
+      - uses: actions/checkout@v4
+      - uses: Vampire/setup-wsl@3b46b44374d5d0ae94654c45d114a3ed7a0e07a8  # v5.0.1
+        with:
+          distribution: Ubuntu-24.04
+          additional-packages: python3
+      - shell: wsl-bash {0}
+        run: cp -r . ~/brain && cd ~/brain && tests/run.sh
